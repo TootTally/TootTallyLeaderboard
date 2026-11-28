@@ -1,4 +1,4 @@
-﻿using B83.Win32;
+﻿// using B83.Win32;
 using HarmonyLib;
 using System;
 using System.Collections.Generic;
@@ -29,7 +29,7 @@ namespace TootTallyLeaderboard
         [HarmonyPostfix]
         public static void OnLevelSelectControllerStartPostfix(List<SingleTrackData> ___alltrackslist, LevelSelectController __instance)
         {
-            UnityDragAndDropHook.OnDroppedFiles += OnDropFileEvent;
+            // UnityDragAndDropHook.OnDroppedFiles += OnDropFileEvent;
             _hasLeaderboardFinishedLoading = false;
             if (!Plugin.Instance.option.ShowLeaderboard.Value)
             {
@@ -72,21 +72,21 @@ namespace TootTallyLeaderboard
         static void OnLevelSelectControllerClickPlayDeleteLeaderboard(LevelSelectController __instance)
         {
             if (globalLeaderboard == null) return;
-            UnityDragAndDropHook.OnDroppedFiles -= OnDropFileEvent;
+            // UnityDragAndDropHook.OnDroppedFiles -= OnDropFileEvent;
             TootTallyDiffCalcLibs.DiffCalcGlobals.OnSelectedChartSetEvent -= globalLeaderboard.UpdateStarRatingFromChart;
             globalLeaderboard.CancelAndClearAllCoroutineInList();
             globalLeaderboard.CancelProfilePictureRequest();
             globalLeaderboard = null;
         }
 
-        private static void OnDropFileEvent(List<string> filePaths, POINT dropPoint)
-        {
-            Plugin.LogInfo("File dropped detected.");
-            if (filePaths.Count == 0) return;
-            var path = filePaths.First();
-            if (!IsDroppedFileValid(path)) return;
-            Plugin.LogInfo($"Parsing replay located at {path}");
-        }
+        // private static void OnDropFileEvent(List<string> filePaths, POINT dropPoint)
+        // {
+        //     Plugin.LogInfo("File dropped detected.");
+        //     if (filePaths.Count == 0) return;
+        //     var path = filePaths.First();
+        //     if (!IsDroppedFileValid(path)) return;
+        //     Plugin.LogInfo($"Parsing replay located at {path}");
+        // }
 
         public static bool IsDroppedFileValid(string path)
         {

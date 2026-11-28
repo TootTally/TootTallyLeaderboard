@@ -789,7 +789,8 @@ namespace TootTallyLeaderboard.Replays
 
             try
             {
-                FileHelper.WriteJsonToFile(replayDir + "\\", _replayUUID + ".ttr", _replay.GetRecordedReplayJson(_replayUUID));
+                // FileHelper.WriteJsonToFile(replayDir + "\\", _replayUUID + ".ttr", _replay.GetRecordedReplayJson(_replayUUID));
+                FileHelper.WriteBytesToFile(replayDir + "\\", _replayUUID + ".ttr", _replay.GetRecordedReplay(_replayUUID));
                 CachedReplays.AddReplayIfNotExist($"{replayDir}\\{_replayUUID}.ttr", SongDataHelper.GetChoosenSongHash(GlobalVariables.chosen_track));
             }
             catch (Exception e)
