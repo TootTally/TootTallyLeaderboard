@@ -17,6 +17,7 @@ using TrombLoader.CustomTracks;
 using TrombLoader.Data;
 using UnityEngine;
 using UnityEngine.Experimental.AI;
+using MessagePack;
 
 namespace TootTallyLeaderboard.Replays
 {
@@ -190,7 +191,7 @@ namespace TootTallyLeaderboard.Replays
             });
         }
 
-        public string GetRecordedReplayJson(string uuid)
+        public byte[] GetRecordedReplay(string uuid)
         {
             _replayData.uuid = uuid;
             _replayData.input = GetInputTypeString();
@@ -206,8 +207,30 @@ namespace TootTallyLeaderboard.Replays
                 _replayData.notedata.Count(x => x[(int)NDStruct.TL] == 0),
             };
 
+            Plugin.LogDebug($"Generating replay file for UUID {uuid} (Replay Version {_replayData.version})");
+
+            var majorVersion = _replayData.version.Split('.').First();
+            switch (majorVersion)
+            {
+                case "3":
+                    return GetRecordedReplayBytes(uuid);
+                default:
+                    return Encoding.UTF8.GetBytes(GetRecordedReplayJson(uuid));
+            }
+        }
+
+        public byte[] GetRecordedReplayBytes(string uuid)
+        {
+            return MessagePackSerializer.Serialize(
+                _replayData,
+                MessagePack.Resolvers.ContractlessStandardResolver.Options);
+        }
+
+        public string GetRecordedReplayJson(string uuid)
+        {
             return JsonConvert.SerializeObject(_replayData);
         }
+
         private string GetInputTypeString()
         {
             if (_wasTabletUsed)
@@ -291,10 +314,27 @@ namespace TootTallyLeaderboard.Replays
                 return ReplayState.ReplayLoadNotFound;
             }
 
-            string jsonFileFromZip = FileHelper.ReadJsonFromFile(path, replayFileName + ".ttr");
+            string replayVersion = string.Empty;
 
-            var replayVersion = JsonConvert.DeserializeObject<ReplayVersion>(jsonFileFromZip).version;
-            _replayData = JsonConvert.DeserializeObject<ReplayData>(jsonFileFromZip);
+            // Attempt to deserialize as MessagePack first
+            try
+            {
+                byte[] bytesFromZip = File.ReadAllBytes(Path.Combine(path, $"{replayFileName}.ttr"));
+                _replayData = MessagePackSerializer.Deserialize<ReplayData>(bytesFromZip);
+                replayVersion = _replayData.version;
+            }
+            catch (Exception ex)
+            {
+                Plugin.LogInfo("Failed to deserialize replay file as MessagePack bytes, Assuming that this is a JSON file");
+                Plugin.LogInfo($"Exception: {ex.StackTrace}");
+
+                // If failed to deserialize, assume that this is from a previous replay version that used JSON
+
+                string jsonFileFromZip = FileHelper.ReadJsonFromFile(path, replayFileName + ".ttr");
+                replayVersion = JsonConvert.DeserializeObject<ReplayVersion>(jsonFileFromZip).version;
+                _replayData = JsonConvert.DeserializeObject<ReplayData>(jsonFileFromZip);
+            }
+
             if (_replayData.screenwidth == 0 || _replayData.screenheight == 0)
             {
                 _replayData.screenwidth = 1920;
@@ -503,6 +543,7 @@ namespace TootTallyLeaderboard.Replays
         }
 
         [Serializable]
+        [MessagePackObject(keyAsPropertyName: true)]
         public class ReplayData
         {
             public string version { get; set; }
